@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lumen Maze — an offline maze adventure</title>
+<style>
+  :root{
+    --bg:#070b1a; --panel:#0e1530; --panel2:#131d42; --line:#26336b;
+    --text:#eef2ff; --muted:#9aa8d8; --accent:#ffb340; --accent2:#3ee6c4;
+    --pink:#ff5d8f; --violet:#7c5cff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(900px 600px at 15% -10%, rgba(124,92,255,.35), transparent 60%),
+      radial-gradient(800px 600px at 110% 110%, rgba(62,230,196,.22), transparent 60%),
+      radial-gradient(600px 400px at 85% -5%, rgba(255,93,143,.18), transparent 60%),
+      var(--bg);
+    color:var(--text); min-height:100vh; overflow-x:hidden;
+  }
+  .wrap{max-width:1440px; margin:0 auto; padding:22px 26px 30px;}
+  header{display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin-bottom:18px;}
+  .logo{
+    width:56px;height:56px;border-radius:16px;flex:0 0 auto;
+    background:linear-gradient(135deg,var(--violet),var(--pink) 55%,var(--accent));
+    display:grid;place-items:center;font-size:30px;
+    box-shadow:0 10px 30px rgba(124,92,255,.45);
+  }
+  h1{font-size:34px; letter-spacing:.5px; line-height:1;}
+  h1 .grad{background:linear-gradient(90deg,var(--accent),var(--pink),var(--accent2));
+    -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .tag{color:var(--muted); font-size:14.5px; margin-top:5px;}
+  .badges{margin-left:auto; display:flex; gap:8px; flex-wrap:wrap;}
+  .badge{border:1px solid var(--line); background:rgba(19,29,66,.7); color:var(--muted);
+    padding:6px 12px; border-radius:999px; font-size:12.5px;}
+  .badge b{color:var(--accent2); font-weight:600;}
+  main{display:grid; grid-template-columns:300px 1fr; gap:20px; align-items:start;}
+  .panel{background:linear-gradient(180deg,rgba(19,29,66,.92),rgba(14,21,48,.92));
+    border:1px solid var(--line); border-radius:20px; padding:20px;
+    box-shadow:0 18px 50px rgba(0,0,0,.45);}
+  .panel h2{font-size:13px; text-transform:uppercase; letter-spacing:2px; color:var(--muted); margin:2px 0 12px;}
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:20px;}
+  .stat{background:rgba(7,11,26,.55); border:1px solid var(--line); border-radius:14px; padding:10px 12px;}
+  .stat .k{font-size:11px; text-transform:uppercase; letter-spacing:1.4px; color:var(--muted);}
+  .stat .v{font-size:23px; font-weight:700; margin-top:2px; font-variant-numeric:tabular-nums;}
+  .stat .v small{font-size:13px; color:var(--muted); font-weight:500;}
+  label{display:block; font-size:12.5px; color:var(--muted); margin:14px 0 6px; letter-spacing:.4px;}
+  select{width:100%; padding:11px 12px; border-radius:12px; border:1px solid var(--line);
+    background:#0a1130; color:var(--text); font-size:15px; outline:none; cursor:pointer;}
+  select:focus{border-color:var(--violet);}
+  .row{display:flex; gap:10px; margin-top:16px;}
+  button{flex:1; padding:12px 10px; border-radius:13px; border:1px solid var(--line);
+    background:rgba(38,51,107,.55); color:var(--text); font-size:14.5px; font-weight:600;
+    cursor:pointer; transition:transform .08s, background .15s, border-color .15s;}
+  button:hover{background:rgba(56,72,140,.65); border-color:var(--violet);}
+  button:active{transform:translateY(1px) scale(.99);}
+  button.primary{background:linear-gradient(135deg,var(--violet),var(--pink)); border:none;
+    box-shadow:0 8px 24px rgba(255,93,143,.35);}
+  button.primary:hover{filter:brightness(1.1);}
+  button.on{border-color:var(--accent2); color:var(--accent2); background:rgba(62,230,196,.12);}
+  .quest{margin-top:20px; border:1px dashed var(--line); border-radius:14px; padding:13px 14px;
+    font-size:13.5px; line-height:1.55; color:var(--muted);}
+  .quest b{color:var(--text);}
+  .quest .done{color:var(--accent2); text-decoration:line-through;}
+  .keys{margin-top:16px; font-size:12.5px; color:var(--muted); line-height:2;}
+  kbd{background:#0a1130; border:1px solid var(--line); border-bottom-width:2.5px;
+    padding:1px 7px; border-radius:6px; font-family:inherit; font-size:11.5px; color:var(--text);}
+  .stage{position:relative; background:linear-gradient(180deg,rgba(19,29,66,.92),rgba(10,16,40,.95));
+    border:1px solid var(--line); border-radius:20px; padding:18px;
+    box-shadow:0 18px 50px rgba(0,0,0,.45);}
+  .stagebar{display:flex; align-items:center; gap:12px; margin-bottom:14px; flex-wrap:wrap;}
+  .stagebar .title{font-size:17px; font-weight:700;}
+  .stagebar .sub{color:var(--muted); font-size:13px;}
+  #msg{margin-left:auto; font-size:13.5px; color:var(--accent); min-height:18px; font-weight:600;}
+  canvas#game{display:block; width:auto; max-width:100%; margin:0 auto; height:auto; border-radius:14px;
+    background:#05081a; touch-action:none; cursor:pointer;}
+  .dpad{display:none; margin:16px auto 2px; width:186px; grid-template-columns:repeat(3,58px);
+    grid-template-rows:repeat(3,58px); gap:6px; justify-content:center;}
+  .dpad button{font-size:22px; padding:0; border-radius:16px;}
+  .dpad .blank{visibility:hidden;}
+  #winOverlay{position:absolute; inset:0; display:none; place-items:center; z-index:5;
+    background:rgba(5,8,26,.55); backdrop-filter:blur(3px); border-radius:20px;}
+  #winOverlay.show{display:grid;}
+  .winCard{background:linear-gradient(180deg,#18235a,#101941); border:1px solid var(--violet);
+    border-radius:22px; padding:34px 44px; text-align:center; max-width:440px; margin:16px;
+    box-shadow:0 30px 80px rgba(0,0,0,.6); animation:pop .35s cubic-bezier(.2,1.6,.4,1);}
+  @keyframes pop{from{transform:scale(.8); opacity:0;} to{transform:scale(1); opacity:1;}}
+  .winCard .trophy{font-size:58px;}
+  .winCard h2{font-size:30px; margin:8px 0 6px;}
+  .winCard p{color:var(--muted); line-height:1.6; font-size:15px;}
+  .winCard .score{font-size:40px; font-weight:800; color:var(--accent); margin:14px 0 4px;}
+  .winCard button{margin-top:18px; width:100%;}
+  footer{color:var(--muted); font-size:12.5px; text-align:center; margin-top:20px; line-height:1.7;}
+  @media (max-width:900px){
+    main{grid-template-columns:1fr;}
+    .dpad{display:grid;}
+    h1{font-size:27px;}
+    .badges{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🧭</div>
+    <div>
+      <h1>Lumen <span class="grad">Maze</span></h1>
+      <div class="tag">Find the golden key, gather the gems, and escape the labyrinth.</div>
+    </div>
+    <div class="badges">
+      <span class="badge">⚡ <b>100% offline</b></span>
+      <span class="badge">🧩 3 maze algorithms</span>
+      <span class="badge">📦 single file · no installs</span>
+    </div>
+  </header>
+
+  <main>
+    <aside class="panel">
+      <h2>Expedition</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">⏱ Time</div><div class="v" id="stTime">0:00.0</div></div>
+        <div class="stat"><div class="k">👣 Steps</div><div class="v" id="stSteps">0</div></div>
+        <div class="stat"><div class="k">💎 Gems</div><div class="v" id="stGems">0<small> / 0</small></div></div>
+        <div class="stat"><div class="k">🏆 Best</div><div class="v" id="stBest">—</div></div>
+      </div>
+
+      <label for="selDiff">Difficulty</label>
+      <select id="selDiff">
+        <option value="0">🌱 Sprout — 15 × 11</option>
+        <option value="1" selected>🌿 Wanderer — 23 × 17</option>
+        <option value="2">🔥 Labyrinth — 31 × 23</option>
+        <option value="3">💀 Abyss — 43 × 31</option>
+      </select>
+
+      <label for="selAlgo">Maze generator</label>
+      <select id="selAlgo">
+        <option value="dfs" selected>Depth-First Search — long winding rivers</option>
+        <option value="prim">Prim's Algorithm — many short branches</option>
+        <option value="kruskal">Kruskal's Algorithm — even, web-like</option>
+      </select>
+
+      <div class="row">
+        <button class="primary" id="btnNew">🎲 New maze</button>
+        <button id="btnRestart">↺ Restart</button>
+      </div>
+      <div class="row">
+        <button id="btnHint">💡 Hint</button>
+        <button id="btnFog">🌫 Fog</button>
+        <button id="btnSound">🔊 Sound</button>
+      </div>
+
+      <div class="quest">
+        <b>Your quest</b><br>
+        <span id="qKey">🗝️ Find the golden key</span><br>
+        <span id="qGems">💎 Collect gems for bonus score</span><br>
+        <span id="qExit">🚪 Reach the glowing exit</span>
+      </div>
+
+      <div class="keys">
+        <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move<br>
+        <kbd>H</kbd> hint · <kbd>F</kbd> fog · <kbd>N</kbd> new maze · <kbd>R</kbd> restart<br>
+        📱 Swipe on the maze, or use the pad below it.
+      </div>
+    </aside>
+
+    <section class="stage">
+      <div class="stagebar">
+        <div>
+          <span class="title" id="stageTitle">Wanderer</span>
+          <span class="sub" id="stageSub"> · Depth-First Search</span>
+        </div>
+        <div id="msg"></div>
+      </div>
+      <canvas id="game" width="1000" height="740"></canvas>
+      <div class="dpad" id="dpad">
+        <span class="blank"></span><button data-dir="0,-1">▲</button><span class="blank"></span>
+        <button data-dir="-1,0">◀</button><button data-dir="0,1">▼</button><button data-dir="1,0">▶</button>
+        <span class="blank"></span><span class="blank"></span><span class="blank"></span>
+      </div>
+      <div id="winOverlay">
+        <div class="winCard">
+          <div class="trophy">🏆</div>
+          <h2>You escaped!</h2>
+          <p id="winText"></p>
+          <div class="score" id="winScore"></div>
+          <p id="winBest"></p>
+          <button class="primary" id="btnAgain">🎲 Play a new maze</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Lumen Maze runs entirely in your browser — no server, no network, no tracking.
+    Every maze is generated fresh on your device. Best times are stored locally.
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============================== Lumen Maze ==============================
+   A single-file, fully offline maze game.
+   Generators: iterative DFS, randomized Prim's, randomized Kruskal's.
+   Features: key + locked exit, collectible gems, BFS hint path,
+   fog-of-war mode, smooth animated movement, particles, WebAudio
+   sound effects (synthesized, no audio files), touch swipe + D-pad,
+   per-difficulty best times in localStorage.
+======================================================================= */
+
+const DIFFS = [
+  {name:"Sprout",    w:15, h:11, gems:4,  braid:0.10},
+  {name:"Wanderer",  w:23, h:17, gems:7,  braid:0.08},
+  {name:"Labyrinth", w:31, h:23, gems:10, braid:0.06},
+  {name:"Abyss",     w:43, h:31, gems:14, braid:0.05},
+];
+const ALGOS = {dfs:"Depth-First Search", prim:"Prim's Algorithm", kruskal:"Kruskal's Algorithm"};
+// wall bits
+const WN=1, WE=2, WS=4, WW=8;
+const DIRS = [
+  {dx:0, dy:-1, bit:WN, opp:WS},
+  {dx:1, dy:0,  bit:WE, opp:WW},
+  {dx:0, dy:1,  bit:WS, opp:WN},
+  {dx:-1,dy:0,  bit:WW, opp:WE},
+];
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const $ = id => document.getElementById(id);
+
+let W=23, H=17, walls=[], cell=40, ox=0, oy=0;
+let player={x:0,y:0}, px=0, py=0;          // grid pos + pixel pos (animated)
+let target=null, queue=[];
+let exit={x:0,y:0}, keyPos={x:0,y:0}, gems=new Set(), gemTotal=0;
+let hasKey=false, steps=0, startedAt=null, elapsed=0, timerId=null, won=false;
+let hintPath=null, hintUntil=0, fog=false, sound=true;
+let particles=[], trail=[];
+let diffIdx=1, algo='dfs';
+
+/* ---------------- maze generation ---------------- */
+function blankWalls(){ return new Array(W*H).fill(WN|WE|WS|WW); }
+const idx=(x,y)=>y*W+x;
+const inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+function carve(x,y,d){
+  const nx=x+d.dx, ny=y+d.dy;
+  walls[idx(x,y)] &= ~d.bit;
+  walls[idx(nx,ny)] &= ~d.opp;
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0; [a[i],a[j]]=[a[j],a[i]];} return a; }
+
+function genDFS(){
+  walls=blankWalls();
+  const seen=new Array(W*H).fill(false), stack=[[0,0]];
+  seen[0]=true;
+  while(stack.length){
+    const [x,y]=stack[stack.length-1];
+    const opts=DIRS.filter(d=>inB(x+d.dx,y+d.dy)&&!seen[idx(x+d.dx,y+d.dy)]);
+    if(!opts.length){ stack.pop(); continue; }
+    const d=opts[(Math.random()*opts.length)|0];
+    carve(x,y,d); seen[idx(x+d.dx,y+d.dy)]=true; stack.push([x+d.dx,y+d.dy]);
+  }
+}
+function genPrim(){
+  walls=blankWalls();
+  const inMaze=new Array(W*H).fill(false);
+  const frontier=[]; // [x,y,dirFromMazeCell]
+  const sx=(Math.random()*W)|0, sy=(Math.random()*H)|0;
+  inMaze[idx(sx,sy)]=true;
+  const addFrontier=(x,y)=>{ for(const d of DIRS){ const nx=x+d.dx,ny=y+d.dy;
+    if(inB(nx,ny)&&!inMaze[idx(nx,ny)]) frontier.push([nx,ny,d]); } };
+  addFrontier(sx,sy);
+  while(frontier.length){
+    const i=(Math.random()*frontier.length)|0;
+    const [x,y,d]=frontier[i]; frontier.splice(i,1);
+    if(inMaze[idx(x,y)]) continue;
+    // carve back toward the maze cell we came from
+    const back=DIRS.find(dd=>dd.dx===-d.dx&&dd.dy===-d.dy);
+    carve(x,y,back); inMaze[idx(x,y)]=true; addFrontier(x,y);
+  }
+}
+function genKruskal(){
+  walls=blankWalls();
+  const parent=Array.from({length:W*H},(_,i)=>i);
+  const find=a=>{ while(parent[a]!==a){ parent[a]=parent[parent[a]]; a=parent[a]; } return a; };
+  const edges=[];
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    if(x+1<W) edges.push([x,y,DIRS[1]]);
+    if(y+1<H) edges.push([x,y,DIRS[2]]);
+  }
+  shuffle(edges);
+  for(const [x,y,d] of edges){
+    const a=find(idx(x,y)), b=find(idx(x+d.dx,y+d.dy));
+    if(a!==b){ parent[a]=b; carve(x,y,d); }
+  }
+}
+function braid(frac){
+  // knock down a few extra walls -> loops, fewer dead ends, more route choice
+  const dead=[];
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const w=walls[idx(x,y)];
+    const open=[WN,WE,WS,WW].filter(b=>!(w&b)).length;
+    if(open===1) dead.push([x,y]);
+  }
+  shuffle(dead);
+  const n=Math.floor(dead.length*frac*2);
+  for(let i=0;i<n && i<dead.length;i++){
+    const [x,y]=dead[i];
+    const opts=DIRS.filter(d=>inB(x+d.dx,y+d.dy)&&(walls[idx(x,y)]&d.bit));
+    if(opts.length) carve(x,y,opts[(Math.random()*opts.length)|0]);
+  }
+}
+
+/* ---------------- pathfinding (BFS) ---------------- */
+function bfs(sx,sy){
+  const dist=new Array(W*H).fill(-1), prev=new Array(W*H).fill(-1);
+  const q=[[sx,sy]]; dist[idx(sx,sy)]=0;
+  for(let head=0;head<q.length;head++){
+    const [x,y]=q[head];
+    for(const d of DIRS){
+      if(walls[idx(x,y)]&d.bit) continue;
+      const nx=x+d.dx, ny=y+d.dy;
+      if(inB(nx,ny)&&dist[idx(nx,ny)]<0){
+        dist[idx(nx,ny)]=dist[idx(x,y)]+1; prev[idx(nx,ny)]=idx(x,y); q.push([nx,ny]);
+      }
+    }
+  }
+  return {dist,prev};
+}
+function pathTo(prev,tx,ty){
+  const path=[]; let cur=idx(tx,ty);
+  while(cur!==-1){ path.push([cur%W,(cur/W)|0]); cur=prev[cur]; }
+  return path.reverse();
+}
+
+
+function placeGems(count,fromStart){
+  // favour far / dead-end cells, but spread gems out (greedy maximin)
+  const pool=[];
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    if((x===0&&y===0)||(x===exit.x&&y===exit.y)||(x===keyPos.x&&y===keyPos.y)) continue;
+    const open=[WN,WE,WS,WW].filter(b=>!(walls[idx(x,y)]&b)).length;
+    pool.push({x,y,score:fromStart[idx(x,y)]+(open===1?14:0)+Math.random()*8});
+  }
+  pool.sort((a,b)=>b.score-a.score);
+  const cand=pool.slice(0,Math.max(count*8,40)), picked=[];
+  while(picked.length<count && cand.length){
+    let bi=0,bs=-1;
+    cand.forEach((c,i)=>{
+      let md=Math.min(Math.abs(c.x)+Math.abs(c.y),
+                      Math.abs(c.x-keyPos.x)+Math.abs(c.y-keyPos.y));
+      for(const p of picked) md=Math.min(md,Math.abs(c.x-p.x)+Math.abs(c.y-p.y));
+      const s=md*3+c.score*.35;
+      if(s>bs){bs=s;bi=i;}
+    });
+    picked.push(cand.splice(bi,1)[0]);
+  }
+  return new Set(picked.map(c=>idx(c.x,c.y)));
+}
+
+/* ---------------- game setup ---------------- */
+function newMaze(){
+  const d=DIFFS[diffIdx]; W=d.w; H=d.h;
+  ({dfs:genDFS, prim:genPrim, kruskal:genKruskal}[algo])();
+  braid(d.braid);
+  player={x:0,y:0}; exit={x:W-1,y:H-1};
+  // key: far from both start and exit, so the quest is a real detour
+  const fromStart=bfs(0,0).dist, fromExit=bfs(exit.x,exit.y).dist;
+  let bestScore=-1; keyPos={x:W>>1,y:H>>1};
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    if((x===0&&y===0)||(x===exit.x&&y===exit.y)) continue;
+    const s=Math.min(fromStart[idx(x,y)],fromExit[idx(x,y)])+Math.random()*3;
+    if(s>bestScore){ bestScore=s; keyPos={x,y}; }
+  }
+  gems=placeGems(d.gems,fromStart);
+  gemTotal=gems.size;
+  resetRun();
+  $('stageTitle').textContent=d.name;
+  $('stageSub').textContent=` · ${ALGOS[algo]} · ${W}×${H}`;
+  setMsg('🗝️ Find the golden key!');
+  layout(); draw();
+}
+function resetRun(){
+  player={x:0,y:0}; queue=[]; target=null; trail=[];
+  hasKey=false; steps=0; won=false; hintPath=null;
+  startedAt=null; elapsed=0;
+  if(timerId){ clearInterval(timerId); timerId=null; }
+  $('winOverlay').classList.remove('show');
+  // restore gems
+  if(gemTotal===0 || gems.size<gemTotal){ /* gems restored by newMaze only */ }
+  updateHUD(); updateQuest();
+  px=ox+cell*0.5; py=oy+cell*0.5;
+}
+function restart(){
+  // same maze, back to start; gems restored from a fresh placement snapshot
+  const d=DIFFS[diffIdx];
+  // re-place gems deterministically-ish: simply keep current set if untouched,
+  // otherwise regenerate placement on the same walls
+  if(gems.size<gemTotal) gems=placeGems(gemTotal,bfs(0,0).dist);
+  resetRun(); setMsg('↺ Back to the entrance.'); layout(); draw();
+}
+
+/* ---------------- layout & drawing ---------------- */
+function layout(){
+  const maxW=1020, maxH=640;
+  cell=Math.floor(Math.min(maxW/W, maxH/H));
+  canvas.width=W*cell; canvas.height=H*cell;
+  ox=0; oy=0;
+  px=ox+(player.x+0.5)*cell; py=oy+(player.y+0.5)*cell;
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+let t0=performance.now();
+function draw(){
+  const t=(performance.now()-t0)/1000;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // floor: subtle checker + vignette
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    ctx.fillStyle=((x+y)%2===0)?'#0b1233':'#0d153c';
+    ctx.fillRect(x*cell,y*cell,cell,cell);
+  }
+  // trail
+  ctx.fillStyle='rgba(124,92,255,.20)';
+  for(const [x,y] of trail){
+    ctx.beginPath(); ctx.arc((x+.5)*cell,(y+.5)*cell,cell*.16,0,7); ctx.fill();
+  }
+  // hint path
+  if(hintPath && performance.now()<hintUntil){
+    ctx.save();
+    ctx.strokeStyle='rgba(62,230,196,.9)'; ctx.lineWidth=Math.max(3,cell*.14);
+    ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.setLineDash([cell*.34,cell*.26]); ctx.lineDashOffset=-t*40;
+    ctx.shadowColor='rgba(62,230,196,.8)'; ctx.shadowBlur=12;
+    ctx.beginPath();
+    hintPath.forEach(([x,y],i)=>{
+      const cx=(x+.5)*cell, cy=(y+.5)*cell;
+      i===0?ctx.moveTo(cx,cy):ctx.lineTo(cx,cy);
+    });
+    ctx.stroke(); ctx.restore();
+  }
+  // exit portal
+  drawPortal(t);
+  // key
+  if(!hasKey) drawKey((keyPos.x+.5)*cell,(keyPos.y+.5)*cell+Math.sin(t*2.4)*cell*.05,cell*.8);
+  // gems
+  for(const g of gems){
+    const x=g%W, y=(g/W)|0;
+    const bob=Math.sin(t*3+x*1.3+y)*cell*.05;
+    drawGem((x+.5)*cell,(y+.5)*cell+bob,cell*.34,t+x);
+  }
+  // walls (glowing gradient strokes)
+  const grad=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+  grad.addColorStop(0,'#7c5cff'); grad.addColorStop(.55,'#4f7cff'); grad.addColorStop(1,'#3ee6c4');
+  ctx.strokeStyle=grad; ctx.lineWidth=Math.max(3,cell*.13); ctx.lineCap='round';
+  ctx.shadowColor='rgba(124,92,255,.55)'; ctx.shadowBlur=7;
+  ctx.beginPath();
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const w=walls[idx(x,y)], X=x*cell, Y=y*cell;
+    if(w&WN){ ctx.moveTo(X,Y); ctx.lineTo(X+cell,Y); }
+    if(w&WW){ ctx.moveTo(X,Y); ctx.lineTo(X,Y+cell); }
+    if(y===H-1&&(w&WS)){ ctx.moveTo(X,Y+cell); ctx.lineTo(X+cell,Y+cell); }
+    if(x===W-1&&(w&WE)){ ctx.moveTo(X+cell,Y); ctx.lineTo(X+cell,Y+cell); }
+  }
+  ctx.stroke(); ctx.shadowBlur=0;
+  // fog of war
+  if(fog){
+    const R=cell*4.4;
+    const g=ctx.createRadialGradient(px,py,R*.35,px,py,R);
+    g.addColorStop(0,'rgba(3,5,18,0)');
+    g.addColorStop(.7,'rgba(3,5,18,.55)');
+    g.addColorStop(1,'rgba(3,5,18,.96)');
+    ctx.fillStyle=g; ctx.fillRect(0,0,canvas.width,canvas.height);
+  }
+  // particles
+  particles=particles.filter(p=>p.life>0);
+  for(const p of particles){
+    p.x+=p.vx; p.y+=p.vy; p.vy+=.05; p.life-=.016;
+    ctx.globalAlpha=Math.max(0,p.life);
+    ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // player: glowing orb with a face
+  const pr=cell*.34*(1+Math.sin(t*5)*.05);
+  const pg=ctx.createRadialGradient(px-pr*.35,py-pr*.4,pr*.15,px,py,pr);
+  pg.addColorStop(0,'#ffe9b0'); pg.addColorStop(.55,'#ffb340'); pg.addColorStop(1,'#ff7a3c');
+  ctx.save();
+  ctx.shadowColor='rgba(255,179,64,.95)'; ctx.shadowBlur=22;
+  ctx.fillStyle=pg; ctx.beginPath(); ctx.arc(px,py,pr,0,7); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle='#3a2200';
+  const eo=pr*.34, er=Math.max(1.6,pr*.11);
+  ctx.beginPath(); ctx.arc(px-eo,py-pr*.12,er,0,7); ctx.arc(px+eo,py-pr*.12,er,0,7); ctx.fill();
+  ctx.strokeStyle='#3a2200'; ctx.lineWidth=Math.max(1.6,pr*.09); ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(px,py+pr*.08,pr*.42,.25*Math.PI,.75*Math.PI); ctx.stroke();
+  if(hasKey) drawKey(px+pr*1.05,py-pr*.85,cell*.46);
+}
+function drawEmoji(ch,x,y,scale,dy=0){
+  drawEmojiAt(ch,(x+.5)*cell,(y+.5)*cell+dy,cell*scale);
+}
+function drawEmojiAt(ch,cx,cy,size){
+  ctx.save();
+  ctx.font=`${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.shadowColor='rgba(255,210,90,.9)'; ctx.shadowBlur=10;
+  ctx.fillText(ch,cx,cy+size*.04);
+  ctx.restore();
+}
+
+function drawGem(cx,cy,r,t){
+  ctx.save(); ctx.translate(cx,cy);
+  ctx.shadowColor='rgba(62,230,196,.95)'; ctx.shadowBlur=14;
+  const g=ctx.createLinearGradient(0,-r,0,r);
+  g.addColorStop(0,'#c8fff4'); g.addColorStop(.5,'#3ee6c4'); g.addColorStop(1,'#1597c9');
+  ctx.fillStyle=g; ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=1.4;
+  ctx.beginPath();
+  ctx.moveTo(0,-r); ctx.lineTo(r*.82,-r*.25); ctx.lineTo(0,r); ctx.lineTo(-r*.82,-r*.25);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur=0; ctx.strokeStyle='rgba(255,255,255,.55)';
+  ctx.beginPath(); ctx.moveTo(-r*.82,-r*.25); ctx.lineTo(r*.82,-r*.25);
+  ctx.moveTo(0,-r); ctx.lineTo(-r*.3,-r*.25); ctx.lineTo(0,r);
+  ctx.moveTo(0,-r); ctx.lineTo(r*.3,-r*.25); ctx.lineTo(0,r); ctx.stroke();
+  // sparkle
+  const s=.6+.4*Math.sin(t*4);
+  ctx.strokeStyle=`rgba(255,255,255,${.75*s})`; ctx.lineWidth=1.6;
+  const sx=r*.55, sy=-r*.75, sr=r*.34*s;
+  ctx.beginPath();
+  ctx.moveTo(sx-sr,sy); ctx.lineTo(sx+sr,sy);
+  ctx.moveTo(sx,sy-sr); ctx.lineTo(sx,sy+sr); ctx.stroke();
+  ctx.restore();
+}
+function drawKey(cx,cy,size){
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(-.6);
+  ctx.shadowColor='rgba(255,179,64,.95)'; ctx.shadowBlur=14;
+  ctx.strokeStyle='#ffb340'; ctx.fillStyle='#ffd166';
+  ctx.lineWidth=Math.max(2.4,size*.11); ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(-size*.24,0,size*.24,0,7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-size*.02,0); ctx.lineTo(size*.42,0); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(size*.26,0); ctx.lineTo(size*.26,size*.2);
+  ctx.moveTo(size*.42,0); ctx.lineTo(size*.42,size*.26); ctx.stroke();
+  ctx.restore();
+}
+function drawLock(cx,cy,r,open){
+  ctx.save(); ctx.translate(cx,cy);
+  ctx.shadowColor=open?'rgba(62,230,196,.9)':'rgba(255,93,143,.9)'; ctx.shadowBlur=12;
+  ctx.strokeStyle=open?'#3ee6c4':'#ff8fab'; ctx.lineWidth=Math.max(2.4,r*.16);
+  ctx.beginPath(); ctx.arc(0,-r*.28,r*.42,Math.PI,0); ctx.stroke();
+  const g=ctx.createLinearGradient(0,-r,0,r);
+  g.addColorStop(0,open?'#8ffce2':'#ffb3c6'); g.addColorStop(1,open?'#159c7c':'#d6336c');
+  ctx.fillStyle=g;
+  roundRect(-r*.62,-r*.3,r*1.24,r*1.05,r*.22); ctx.fill();
+  ctx.shadowBlur=0; ctx.fillStyle='#24103a';
+  ctx.beginPath(); ctx.arc(0,r*.12,r*.17,0,7); ctx.fill();
+  ctx.fillRect(-r*.07,r*.12,r*.14,r*.34);
+  ctx.restore();
+}
+function drawPortal(t){
+  const cx=(exit.x+.5)*cell, cy=(exit.y+.5)*cell, r=cell*.4;
+  ctx.save();
+  const g=ctx.createRadialGradient(cx,cy,2,cx,cy,r*1.5);
+  const c=hasKey?'62,230,196':'255,93,143';
+  g.addColorStop(0,`rgba(${c},.95)`); g.addColorStop(.55,`rgba(${c},.35)`); g.addColorStop(1,`rgba(${c},0)`);
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,r*1.5,0,7); ctx.fill();
+  ctx.strokeStyle=`rgba(${c},.95)`; ctx.lineWidth=Math.max(2.5,cell*.09);
+  for(let i=0;i<3;i++){
+    ctx.beginPath();
+    ctx.arc(cx,cy,r*(.55+i*.24),t*(1.4+i*.5)+i*2.1,t*(1.4+i*.5)+i*2.1+Math.PI*1.25);
+    ctx.stroke();
+  }
+  ctx.restore();
+  drawLock(cx,cy,cell*.34,hasKey);
+}
+function burst(x,y,colors,n=26){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, sp=1+Math.random()*3.4;
+    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-1.4,
+      r:2+Math.random()*3.4,life:.7+Math.random()*.7,
+      color:colors[(Math.random()*colors.length)|0]});
+  }
+}
+
+/* ---------------- movement & animation ---------------- */
+function tryMove(dx,dy){
+  if(won) return;
+  queue.push([dx,dy]);
+  if(queue.length>6) queue.shift();
+  stepQueue();
+}
+function stepQueue(){
+  if(target||!queue.length) return;
+  const [dx,dy]=queue.shift();
+  const d=DIRS.find(dd=>dd.dx===dx&&dd.dy===dy);
+  if(!d||(walls[idx(player.x,player.y)]&d.bit)){ bump(); return; }
+  const nx=player.x+dx, ny=player.y+dy;
+  if(nx===exit.x&&ny===exit.y&&!hasKey){
+    setMsg('🔒 Locked! You need the golden key first.');
+    beep(160,.12,'square',.05); queue=[]; return;
+  }
+  if(!startedAt){
+    startedAt=performance.now();
+    timerId=setInterval(updateHUD,97);
+  }
+  trail.push([player.x,player.y]);
+  if(trail.length>400) trail.shift();
+  player={x:nx,y:ny}; steps++;
+  target={x:(nx+.5)*cell,y:(ny+.5)*cell};
+  beep(320+Math.random()*60,.05,'sine',.025);
+  onEnter(nx,ny);
+  updateHUD();
+}
+function bump(){ beep(120,.07,'square',.03); }
+function onEnter(x,y){
+  const id=idx(x,y);
+  if(gems.has(id)){
+    gems.delete(id);
+    burst(px,py,['#3ee6c4','#7c5cff','#b8fff2'],22);
+    beep(880,.12,'sine',.06); setTimeout(()=>beep(1320,.14,'sine',.05),70);
+    setMsg(`💎 Gem collected! ${gemTotal-gems.size} of ${gemTotal}`);
+  }
+  if(!hasKey&&x===keyPos.x&&y===keyPos.y){
+    hasKey=true;
+    burst(px,py,['#ffb340','#ffe9b0','#ff5d8f'],38);
+    [660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.16,'triangle',.07),i*90));
+    setMsg('🗝️ Key found! The exit is open — run!');
+  }
+  if(x===exit.x&&y===exit.y&&hasKey) win();
+  updateQuest(); updateHUD();
+}
+function animate(){
+  if(target){
+    const sp=Math.max(4.5,cell*.30);
+    const dx=target.x-px, dy=target.y-py, dist=Math.hypot(dx,dy);
+    if(dist<=sp){ px=target.x; py=target.y; target=null; stepQueue(); }
+    else { px+=dx/dist*sp; py+=dy/dist*sp; }
+  }
+  draw();
+  requestAnimationFrame(animate);
+}
+
+/* ---------------- win / score / best ---------------- */
+function fmtTime(ms){
+  const s=ms/1000, m=(s/60)|0, sec=s-m*60;
+  return `${m}:${sec<10?'0':''}${sec.toFixed(1)}`;
+}
+function bestKey(){ return `lumen-maze-best-${diffIdx}-${algo}`; }
+function win(){
+  won=true; elapsed=performance.now()-startedAt;
+  if(timerId){ clearInterval(timerId); timerId=null; }
+  const gemsGot=gemTotal-gems.size;
+  const par=bfs(0,0).dist[idx(exit.x,exit.y)]+bfs(0,0).dist[idx(keyPos.x,keyPos.y)];
+  const score=Math.max(100,
+    10000 + gemsGot*750 - Math.floor(elapsed/100) - Math.max(0,steps-par)*12);
+  let bestNote='';
+  try{
+    const prev=localStorage.getItem(bestKey());
+    if(!prev||elapsed<+prev){
+      localStorage.setItem(bestKey(),String(Math.floor(elapsed)));
+      bestNote=prev?'🌟 New best time for this difficulty!':'🌟 First clear — best time recorded!';
+    } else bestNote=`Best time here: ${fmtTime(+prev)}`;
+  }catch(e){ bestNote=''; }
+  $('winText').innerHTML=
+    `Escaped in <b>${fmtTime(elapsed)}</b> with <b>${steps}</b> steps<br>`+
+    `💎 ${gemsGot} of ${gemTotal} gems collected`;
+  $('winScore').textContent=score.toLocaleString()+' pts';
+  $('winBest').textContent=bestNote;
+  $('winOverlay').classList.add('show');
+  for(let i=0;i<5;i++)
+    setTimeout(()=>burst(Math.random()*canvas.width,canvas.height*.35,
+      ['#ffb340','#ff5d8f','#3ee6c4','#7c5cff','#ffe9b0'],34),i*160);
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.08),i*130));
+  updateHUD();
+}
+
+/* ---------------- HUD ---------------- */
+function setMsg(m){ $('msg').textContent=m; }
+function updateHUD(){
+  const now=startedAt&&!won?performance.now()-startedAt:elapsed;
+  $('stTime').textContent=fmtTime(now);
+  $('stSteps').textContent=steps;
+  $('stGems').innerHTML=`${gemTotal-gems.size}<small> / ${gemTotal}</small>`;
+  let best='—';
+  try{ const b=localStorage.getItem(bestKey()); if(b) best=fmtTime(+b); }catch(e){}
+  $('stBest').textContent=best;
+}
+function updateQuest(){
+  $('qKey').className=hasKey?'done':'';
+  $('qKey').textContent=hasKey?'✅ Golden key in hand':'🗝️ Find the golden key';
+  $('qExit').textContent=hasKey?'🚪 Exit is open — go!':'🚪 Reach the glowing exit';
+}
+
+/* ---------------- sound (synthesized) ---------------- */
+let audioCtx=null;
+function beep(freq,dur,type='sine',vol=.05){
+  if(!sound) return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+
+/* ---------------- hint ---------------- */
+function showHint(){
+  const goal=hasKey?exit:keyPos;
+  const {prev}=bfs(player.x,player.y);
+  hintPath=pathTo(prev,goal.x,goal.y);
+  hintUntil=performance.now()+6000;
+  setMsg(hasKey?'💡 Path to the exit revealed (6s)':'💡 Path to the key revealed (6s)');
+  beep(740,.1,'sine',.05);
+}
+
+/* ---------------- input ---------------- */
+const KEYMAP={ArrowUp:[0,-1],KeyW:[0,-1],ArrowDown:[0,1],KeyS:[0,1],
+              ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0]};
+document.addEventListener('keydown',e=>{
+  if(KEYMAP[e.code]){ e.preventDefault(); tryMove(...KEYMAP[e.code]); }
+  else if(e.code==='KeyH') showHint();
+  else if(e.code==='KeyF') toggleFog();
+  else if(e.code==='KeyN') newMaze();
+  else if(e.code==='KeyR') restart();
+});
+let touchStart=null;
+canvas.addEventListener('touchstart',e=>{
+  touchStart=[e.touches[0].clientX,e.touches[0].clientY];
+},{passive:true});
+canvas.addEventListener('touchend',e=>{
+  if(!touchStart) return;
+  const dx=e.changedTouches[0].clientX-touchStart[0];
+  const dy=e.changedTouches[0].clientY-touchStart[1];
+  if(Math.max(Math.abs(dx),Math.abs(dy))>24)
+    tryMove(Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0,
+            Math.abs(dx)>Math.abs(dy)?0:Math.sign(dy));
+  touchStart=null;
+},{passive:true});
+document.querySelectorAll('#dpad button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const [dx,dy]=b.dataset.dir.split(',').map(Number); tryMove(dx,dy);
+  });
+});
+function toggleFog(){
+  fog=!fog; $('btnFog').classList.toggle('on',fog);
+  setMsg(fog?'🌫 Fog of war on — trust your memory!':'☀️ Fog off.');
+}
+$('btnNew').onclick=newMaze;
+$('btnAgain').onclick=newMaze;
+$('btnRestart').onclick=restart;
+$('btnHint').onclick=showHint;
+$('btnFog').onclick=toggleFog;
+$('btnSound').onclick=()=>{
+  sound=!sound; $('btnSound').textContent=sound?'🔊 Sound':'🔇 Muted';
+  $('btnSound').classList.toggle('on',!sound);
+};
+$('selDiff').onchange=e=>{ diffIdx=+e.target.value; newMaze(); };
+$('selAlgo').onchange=e=>{ algo=e.target.value; newMaze(); };
+window.addEventListener('resize',()=>{ layout(); });
+
+/* ---------------- boot (+ screenshot demo modes) ---------------- */
+newMaze();
+animate();
+const demo=new URLSearchParams(location.search).get('demo');
+// Demo modes (used for the README screenshots): walk part-way along the
+// solution instantly so the shot shows mid-game state, not the spawn point.
+function demoAdvance(count){
+  const {prev}=bfs(0,0);
+  const p=pathTo(prev,keyPos.x,keyPos.y);
+  const n=Math.min(count,p.length-1);
+  for(let i=1;i<=n;i++){
+    trail.push(p[i-1]); player={x:p[i][0],y:p[i][1]}; steps++;
+    px=(player.x+.5)*cell; py=(player.y+.5)*cell; onEnter(player.x,player.y);
+  }
+  startedAt=performance.now()-steps*460;
+  timerId=setInterval(updateHUD,97); updateHUD();
+}
+if(demo==='hint'){
+  demoAdvance(8); showHint();
+}else if(demo==='fog'){
+  diffIdx=2; $('selDiff').value='2'; algo='prim'; $('selAlgo').value='prim';
+  newMaze(); demoAdvance(20); toggleFog();
+}else if(demo==='expert'){
+  diffIdx=3; $('selDiff').value='3'; algo='kruskal'; $('selAlgo').value='kruskal';
+  newMaze(); showHint();
+}
+</script>
+</body>
+</html>
