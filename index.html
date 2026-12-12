@@ -151,6 +151,9 @@
         <button id="btnFog">🌫 Fog</button>
         <button id="btnSound">🔊 Sound</button>
       </div>
+      <div class="row">
+        <button id="btnPause">⏸ Pause</button>
+      </div>
 
       <div class="quest">
         <b>Your quest</b><br>
@@ -161,7 +164,7 @@
 
       <div class="keys">
         <kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move<br>
-        <kbd>H</kbd> hint · <kbd>F</kbd> fog · <kbd>N</kbd> new maze · <kbd>R</kbd> restart<br>
+        <kbd>H</kbd> hint · <kbd>F</kbd> fog · <kbd>N</kbd> new maze · <kbd>R</kbd> restart · <kbd>P</kbd> pause<br>
         📱 Swipe on the maze, or use the pad below it.
       </div>
     </aside>
@@ -236,6 +239,7 @@ let target=null, queue=[];
 let exit={x:0,y:0}, keyPos={x:0,y:0}, gems=new Set(), gemTotal=0;
 let hasKey=false, steps=0, startedAt=null, elapsed=0, timerId=null, won=false;
 let hintPath=null, hintUntil=0, fog=false, sound=true;
+let paused=false, pausedAt=null;
 let particles=[], trail=[];
 let diffIdx=1, algo='dfs';
 
@@ -384,6 +388,7 @@ function newMaze(){
 function resetRun(){
   player={x:0,y:0}; queue=[]; target=null; trail=[];
   hasKey=false; steps=0; won=false; hintPath=null;
+  paused=false; pausedAt=null; $('btnPause').textContent='⏸ Pause'; $('btnPause').classList.remove('on');
   startedAt=null; elapsed=0;
   if(timerId){ clearInterval(timerId); timerId=null; }
   $('winOverlay').classList.remove('show');
@@ -586,7 +591,7 @@ function burst(x,y,colors,n=26){
 
 /* ---------------- movement & animation ---------------- */
 function tryMove(dx,dy){
-  if(won) return;
+  if(won||paused) return;
   queue.push([dx,dy]);
   if(queue.length>6) queue.shift();
   stepQueue();
@@ -631,7 +636,26 @@ function onEnter(x,y){
   if(x===exit.x&&y===exit.y&&hasKey) win();
   updateQuest(); updateHUD();
 }
+function togglePause(){
+  if(won) return;
+  paused=!paused;
+  $('btnPause').textContent=paused?'▶ Resume':'⏸ Pause';
+  $('btnPause').classList.toggle('on',paused);
+  if(paused){
+    pausedAt=performance.now();
+    if(timerId){ clearInterval(timerId); timerId=null; }
+    setMsg('⏸ Paused — press P to resume.');
+  }else{
+    if(startedAt&&pausedAt) startedAt+=performance.now()-pausedAt;
+    pausedAt=null;
+    if(startedAt&&!timerId) timerId=setInterval(updateHUD,97);
+    setMsg('▶ Resumed. Good luck!');
+    updateHUD();
+  }
+  beep(paused?300:520,.08,'sine',.05);
+}
 function animate(){
+  if(paused){ draw(); requestAnimationFrame(animate); return; }
   if(target){
     const sp=Math.max(4.5,cell*.30);
     const dx=target.x-px, dy=target.y-py, dist=Math.hypot(dx,dy);
@@ -727,6 +751,7 @@ document.addEventListener('keydown',e=>{
   else if(e.code==='KeyF') toggleFog();
   else if(e.code==='KeyN') newMaze();
   else if(e.code==='KeyR') restart();
+  else if(e.code==='KeyP'||e.code==='Space'){ e.preventDefault(); togglePause(); }
 });
 let touchStart=null;
 canvas.addEventListener('touchstart',e=>{
@@ -750,6 +775,7 @@ function toggleFog(){
   fog=!fog; $('btnFog').classList.toggle('on',fog);
   setMsg(fog?'🌫 Fog of war on — trust your memory!':'☀️ Fog off.');
 }
+$('btnPause').onclick=togglePause;
 $('btnNew').onclick=newMaze;
 $('btnAgain').onclick=newMaze;
 $('btnRestart').onclick=restart;

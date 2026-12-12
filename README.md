@@ -25,6 +25,7 @@ Works fully offline, on desktop and mobile.
 | `F` | Fog of war on/off |
 | `N` | New maze |
 | `R` | Restart the same maze |
+| `P` or `Space` | Pause / resume (timer freezes too) |
 
 ## Features
 
@@ -44,6 +45,8 @@ Works fully offline, on desktop and mobile.
   particle bursts, a pulsing player orb and a rotating exit portal.
 - **Timer, step counter, score, and best times** per difficulty + generator,
   stored in `localStorage`.
+- **Pause / resume** (`P` or the Pause button) that freezes both movement
+  and the timer, so a run can be interrupted without penalty.
 - **Synthesized sound effects** via WebAudio — no audio files, mutable.
 - **Dark neon art style**, all vector-drawn on canvas (no image assets,
   so it renders identically everywhere).
